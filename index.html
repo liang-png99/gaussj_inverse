@@ -1,0 +1,259 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>gaussj 求 4×4 反矩陣</title>
+<meta name="claude:search" content="用 Fortran 的 gaussj（Gauss-Jordan 完全主元消去法）求 4×4 反矩陣的完整過程。內容有逐步的矩陣變化、反矩陣答案、驗算、程式碼與執行輸出。黃底黑字版面，主元以紅色標示。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161510);--ink:light-dark(#15130c,#f6f1dc);--field:light-dark(#ffd91a,#4a3d00);--red:light-dark(#d3202b,#ff6b63);--on:light-dark(#fff,#1a0504);--dim:light-dark(#77736a,#9b968a);--line:light-dark(#d9d5c8,#3a372c);--code:light-dark(#f5f3ea,#211f17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+section{padding:clamp(32px,5vw,64px) max(16px,calc((100vw - 1120px)/2))}
+.y{background:var(--field)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.15;font-weight:800;margin:0 0 12px}h2{font-size:28px;line-height:1.25;font-weight:800;margin:0 0 12px}h3{font-size:19px;line-height:1.4;margin:0 0 6px}
+p{margin:0 0 12px;max-width:42em}
+.row{display:flex;flex-wrap:wrap;gap:20px 32px;align-items:flex-end}
+figure{margin:0;max-width:100%}figcaption{font-size:14px;margin-bottom:4px}
+.m{border-collapse:separate;border-spacing:0;border-inline:2px solid var(--ink);border-radius:8px;padding:2px 6px;font-variant-numeric:tabular-nums}
+.m td{width:50px;height:46px;text-align:center;vertical-align:middle;padding:0;white-space:nowrap}
+.m .p{background:var(--red);color:var(--on);font-weight:800;border-radius:6px}.m .u{color:var(--dim)}
+.f{display:inline-block;vertical-align:middle;line-height:1.2;font-size:.85em;text-align:center}.f i{display:block;font-style:normal;padding:0 3px}.f i+i{border-top:1.5px solid}
+.big .m td{width:clamp(38px,8vw,72px);height:clamp(46px,8vw,66px);font-size:clamp(17px,2.6vw,25px)}
+article{border-top:1px solid var(--line);padding:24px 0;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){article{grid-template-columns:320px minmax(0,1fr);gap:40px}}
+.scroll,pre{overflow-x:auto}
+.d{border-collapse:collapse}.d th,.d td{padding:5px 14px 5px 0;white-space:nowrap;text-align:left;font-weight:400}.g{display:grid;gap:24px 48px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.e{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px;margin:0 0 24px}.e b{display:block;font-size:28px;line-height:1.3;white-space:nowrap}
+pre{background:var(--code);padding:18px;border-radius:8px;font:14px/1.55 "IBM Plex Mono",Consolas,monospace;margin:12px 0}
+code{font-family:"IBM Plex Mono",Consolas,monospace}
+button{min-height:44px;padding:0 20px;font:500 16px inherit;font-family:inherit;background:var(--ink);color:var(--bg);border:0;border-radius:6px;cursor:pointer}button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style></head><body>
+<section class="y"><h1>用 gaussj 求 4×4 反矩陣</h1><p>Fortran 程式以 Gauss-Jordan 消去法（完全主元）算出 A⁻¹，再乘回 A，確認得到單位矩陣。</p>
+<div class="row big"><figure><figcaption>原矩陣 A</figcaption><table class="m"><tr><td class="">2</td><td class="">1</td><td class="">1</td><td class="">0</td></tr><tr><td class="">4</td><td class="">3</td><td class="">3</td><td class="">1</td></tr><tr><td class="">8</td><td class="">7</td><td class="">9</td><td class="">5</td></tr><tr><td class="">6</td><td class="">7</td><td class="">9</td><td class="">8</td></tr></table></figure><figure><figcaption>反矩陣 A⁻¹</figcaption><table class="m"><tr><td class=""><span class="f"><i>9</i><i>4</i></span></td><td class="">−<span class="f"><i>3</i><i>4</i></span></td><td class="">−<span class="f"><i>1</i><i>4</i></span></td><td class=""><span class="f"><i>1</i><i>4</i></span></td></tr><tr><td class="">−3</td><td class=""><span class="f"><i>5</i><i>2</i></span></td><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class="">0</td></tr><tr><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class="">−1</td><td class="">1</td><td class="">−<span class="f"><i>1</i><i>2</i></span></td></tr><tr><td class=""><span class="f"><i>3</i><i>2</i></span></td><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class=""><span class="f"><i>1</i><i>2</i></span></td></tr></table></figure></div></section>
+<section><h2>計算過程</h2><p>每一步選一個主元（紅色），把那一列除以主元，再消去同一行的其他元素。gaussj 不另外存單位矩陣：消成 0 或 1 的那一行，直接拿來存反矩陣的元素，所以「消去後」不會看到單位矩陣的樣子。</p><p>這裡橫的叫列、直的叫行。程式印的是小數，下面換成分數方便對照。</p><article><div><h3>第 1 步：主元 a(3,3) = 9</h3><p>整個矩陣中絕對值最大的是 9（a(4,3) 也是 9，取先找到的）。它已在對角線上，不必換列。第 3 列除以 9，再用它消去第 3 行的其他元素。</p></div><div class="row"><figure><figcaption>找主元</figcaption><table class="m"><tr><td class="">2</td><td class="">1</td><td class="">1</td><td class="">0</td></tr><tr><td class="">4</td><td class="">3</td><td class="">3</td><td class="">1</td></tr><tr><td class="">8</td><td class="">7</td><td class="p">9</td><td class="">5</td></tr><tr><td class="">6</td><td class="">7</td><td class="">9</td><td class="">8</td></tr></table></figure><figure><figcaption>消去後</figcaption><table class="m"><tr><td class=""><span class="f"><i>10</i><i>9</i></span></td><td class=""><span class="f"><i>2</i><i>9</i></span></td><td class="">−<span class="f"><i>1</i><i>9</i></span></td><td class="">−<span class="f"><i>5</i><i>9</i></span></td></tr><tr><td class=""><span class="f"><i>4</i><i>3</i></span></td><td class=""><span class="f"><i>2</i><i>3</i></span></td><td class="">−<span class="f"><i>1</i><i>3</i></span></td><td class="">−<span class="f"><i>2</i><i>3</i></span></td></tr><tr><td class=""><span class="f"><i>8</i><i>9</i></span></td><td class=""><span class="f"><i>7</i><i>9</i></span></td><td class=""><span class="f"><i>1</i><i>9</i></span></td><td class=""><span class="f"><i>5</i><i>9</i></span></td></tr><tr><td class="">−2</td><td class="">0</td><td class="">−1</td><td class="">3</td></tr></table></figure></div></article><article><div><h3>第 2 步：主元 a(4,4) = 3</h3><p>第 3 列、第 3 行已用過（淡色），從剩下的找。最大的是 3，也在對角線上。</p></div><div class="row"><figure><figcaption>找主元</figcaption><table class="m"><tr><td class=""><span class="f"><i>10</i><i>9</i></span></td><td class=""><span class="f"><i>2</i><i>9</i></span></td><td class="u">−<span class="f"><i>1</i><i>9</i></span></td><td class="">−<span class="f"><i>5</i><i>9</i></span></td></tr><tr><td class=""><span class="f"><i>4</i><i>3</i></span></td><td class=""><span class="f"><i>2</i><i>3</i></span></td><td class="u">−<span class="f"><i>1</i><i>3</i></span></td><td class="">−<span class="f"><i>2</i><i>3</i></span></td></tr><tr><td class="u"><span class="f"><i>8</i><i>9</i></span></td><td class="u"><span class="f"><i>7</i><i>9</i></span></td><td class="u"><span class="f"><i>1</i><i>9</i></span></td><td class="u"><span class="f"><i>5</i><i>9</i></span></td></tr><tr><td class="">−2</td><td class="">0</td><td class="u">−1</td><td class="p">3</td></tr></table></figure><figure><figcaption>消去後</figcaption><table class="m"><tr><td class=""><span class="f"><i>20</i><i>27</i></span></td><td class=""><span class="f"><i>2</i><i>9</i></span></td><td class="">−<span class="f"><i>8</i><i>27</i></span></td><td class=""><span class="f"><i>5</i><i>27</i></span></td></tr><tr><td class=""><span class="f"><i>8</i><i>9</i></span></td><td class=""><span class="f"><i>2</i><i>3</i></span></td><td class="">−<span class="f"><i>5</i><i>9</i></span></td><td class=""><span class="f"><i>2</i><i>9</i></span></td></tr><tr><td class=""><span class="f"><i>34</i><i>27</i></span></td><td class=""><span class="f"><i>7</i><i>9</i></span></td><td class=""><span class="f"><i>8</i><i>27</i></span></td><td class="">−<span class="f"><i>5</i><i>27</i></span></td></tr><tr><td class="">−<span class="f"><i>2</i><i>3</i></span></td><td class="">0</td><td class="">−<span class="f"><i>1</i><i>3</i></span></td><td class=""><span class="f"><i>1</i><i>3</i></span></td></tr></table></figure></div></article><article><div><h3>第 3 步：主元 a(2,1) = 8/9</h3><p>剩下的四個數中 8/9 最大，但不在對角線上。先交換第 1、2 列，把它移到 (1,1)，再消去。</p></div><div class="row"><figure><figcaption>找主元</figcaption><table class="m"><tr><td class=""><span class="f"><i>20</i><i>27</i></span></td><td class=""><span class="f"><i>2</i><i>9</i></span></td><td class="u">−<span class="f"><i>8</i><i>27</i></span></td><td class="u"><span class="f"><i>5</i><i>27</i></span></td></tr><tr><td class="p"><span class="f"><i>8</i><i>9</i></span></td><td class=""><span class="f"><i>2</i><i>3</i></span></td><td class="u">−<span class="f"><i>5</i><i>9</i></span></td><td class="u"><span class="f"><i>2</i><i>9</i></span></td></tr><tr><td class="u"><span class="f"><i>34</i><i>27</i></span></td><td class="u"><span class="f"><i>7</i><i>9</i></span></td><td class="u"><span class="f"><i>8</i><i>27</i></span></td><td class="u">−<span class="f"><i>5</i><i>27</i></span></td></tr><tr><td class="u">−<span class="f"><i>2</i><i>3</i></span></td><td class="u">0</td><td class="u">−<span class="f"><i>1</i><i>3</i></span></td><td class="u"><span class="f"><i>1</i><i>3</i></span></td></tr></table></figure><figure><figcaption>換列後</figcaption><table class="m"><tr><td class="p"><span class="f"><i>8</i><i>9</i></span></td><td class=""><span class="f"><i>2</i><i>3</i></span></td><td class="u">−<span class="f"><i>5</i><i>9</i></span></td><td class="u"><span class="f"><i>2</i><i>9</i></span></td></tr><tr><td class=""><span class="f"><i>20</i><i>27</i></span></td><td class=""><span class="f"><i>2</i><i>9</i></span></td><td class="u">−<span class="f"><i>8</i><i>27</i></span></td><td class="u"><span class="f"><i>5</i><i>27</i></span></td></tr><tr><td class="u"><span class="f"><i>34</i><i>27</i></span></td><td class="u"><span class="f"><i>7</i><i>9</i></span></td><td class="u"><span class="f"><i>8</i><i>27</i></span></td><td class="u">−<span class="f"><i>5</i><i>27</i></span></td></tr><tr><td class="u">−<span class="f"><i>2</i><i>3</i></span></td><td class="u">0</td><td class="u">−<span class="f"><i>1</i><i>3</i></span></td><td class="u"><span class="f"><i>1</i><i>3</i></span></td></tr></table></figure><figure><figcaption>消去後</figcaption><table class="m"><tr><td class=""><span class="f"><i>9</i><i>8</i></span></td><td class=""><span class="f"><i>3</i><i>4</i></span></td><td class="">−<span class="f"><i>5</i><i>8</i></span></td><td class=""><span class="f"><i>1</i><i>4</i></span></td></tr><tr><td class="">−<span class="f"><i>5</i><i>6</i></span></td><td class="">−<span class="f"><i>1</i><i>3</i></span></td><td class=""><span class="f"><i>1</i><i>6</i></span></td><td class="">0</td></tr><tr><td class="">−<span class="f"><i>17</i><i>12</i></span></td><td class="">−<span class="f"><i>1</i><i>6</i></span></td><td class=""><span class="f"><i>13</i><i>12</i></span></td><td class="">−<span class="f"><i>1</i><i>2</i></span></td></tr><tr><td class=""><span class="f"><i>3</i><i>4</i></span></td><td class=""><span class="f"><i>1</i><i>2</i></span></td><td class="">−<span class="f"><i>3</i><i>4</i></span></td><td class=""><span class="f"><i>1</i><i>2</i></span></td></tr></table></figure></div></article><article><div><h3>第 4 步：主元 a(2,2) = −1/3</h3><p>只剩一個候選，直接當主元。</p></div><div class="row"><figure><figcaption>找主元</figcaption><table class="m"><tr><td class="u"><span class="f"><i>9</i><i>8</i></span></td><td class="u"><span class="f"><i>3</i><i>4</i></span></td><td class="u">−<span class="f"><i>5</i><i>8</i></span></td><td class="u"><span class="f"><i>1</i><i>4</i></span></td></tr><tr><td class="u">−<span class="f"><i>5</i><i>6</i></span></td><td class="p">−<span class="f"><i>1</i><i>3</i></span></td><td class="u"><span class="f"><i>1</i><i>6</i></span></td><td class="u">0</td></tr><tr><td class="u">−<span class="f"><i>17</i><i>12</i></span></td><td class="u">−<span class="f"><i>1</i><i>6</i></span></td><td class="u"><span class="f"><i>13</i><i>12</i></span></td><td class="u">−<span class="f"><i>1</i><i>2</i></span></td></tr><tr><td class="u"><span class="f"><i>3</i><i>4</i></span></td><td class="u"><span class="f"><i>1</i><i>2</i></span></td><td class="u">−<span class="f"><i>3</i><i>4</i></span></td><td class="u"><span class="f"><i>1</i><i>2</i></span></td></tr></table></figure><figure><figcaption>消去後</figcaption><table class="m"><tr><td class="">−<span class="f"><i>3</i><i>4</i></span></td><td class=""><span class="f"><i>9</i><i>4</i></span></td><td class="">−<span class="f"><i>1</i><i>4</i></span></td><td class=""><span class="f"><i>1</i><i>4</i></span></td></tr><tr><td class=""><span class="f"><i>5</i><i>2</i></span></td><td class="">−3</td><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class="">0</td></tr><tr><td class="">−1</td><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class="">1</td><td class="">−<span class="f"><i>1</i><i>2</i></span></td></tr><tr><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class=""><span class="f"><i>3</i><i>2</i></span></td><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class=""><span class="f"><i>1</i><i>2</i></span></td></tr></table></figure></div></article><article><div><h3>還原：交換第 1、2 行</h3><p>第 3 步換過列，等於求了「列對調後的 A」的反矩陣，所以最後要把對應的行換回來，才是 A 的反矩陣。</p></div><div class="row"><figure><figcaption>還原前</figcaption><table class="m"><tr><td class="">−<span class="f"><i>3</i><i>4</i></span></td><td class=""><span class="f"><i>9</i><i>4</i></span></td><td class="">−<span class="f"><i>1</i><i>4</i></span></td><td class=""><span class="f"><i>1</i><i>4</i></span></td></tr><tr><td class=""><span class="f"><i>5</i><i>2</i></span></td><td class="">−3</td><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class="">0</td></tr><tr><td class="">−1</td><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class="">1</td><td class="">−<span class="f"><i>1</i><i>2</i></span></td></tr><tr><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class=""><span class="f"><i>3</i><i>2</i></span></td><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class=""><span class="f"><i>1</i><i>2</i></span></td></tr></table></figure><figure><figcaption>A⁻¹</figcaption><table class="m"><tr><td class=""><span class="f"><i>9</i><i>4</i></span></td><td class="">−<span class="f"><i>3</i><i>4</i></span></td><td class="">−<span class="f"><i>1</i><i>4</i></span></td><td class=""><span class="f"><i>1</i><i>4</i></span></td></tr><tr><td class="">−3</td><td class=""><span class="f"><i>5</i><i>2</i></span></td><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class="">0</td></tr><tr><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class="">−1</td><td class="">1</td><td class="">−<span class="f"><i>1</i><i>2</i></span></td></tr><tr><td class=""><span class="f"><i>3</i><i>2</i></span></td><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class="">−<span class="f"><i>1</i><i>2</i></span></td><td class=""><span class="f"><i>1</i><i>2</i></span></td></tr></table></figure></div></article></section>
+<section class="y"><h2>驗算：A × A⁻¹ = I</h2><p>用分數逐項計算 A 的每一列乘 A⁻¹ 的每一行：對角線都是 1，其餘都是 0，所以答案正確。</p><div class="g"><div class="scroll"><table class="d"><tr><th>(1,1)</th><td>2×<span class="f"><i>9</i><i>4</i></span> + 1×(−3) + 1×(−<span class="f"><i>1</i><i>2</i></span>) + 0×<span class="f"><i>3</i><i>2</i></span></td><td>= <b>1</b></td></tr><tr><th>(1,2)</th><td>2×(−<span class="f"><i>3</i><i>4</i></span>) + 1×<span class="f"><i>5</i><i>2</i></span> + 1×(−1) + 0×(−<span class="f"><i>1</i><i>2</i></span>)</td><td>= <b>0</b></td></tr><tr><th>(1,3)</th><td>2×(−<span class="f"><i>1</i><i>4</i></span>) + 1×(−<span class="f"><i>1</i><i>2</i></span>) + 1×1 + 0×(−<span class="f"><i>1</i><i>2</i></span>)</td><td>= <b>0</b></td></tr><tr><th>(1,4)</th><td>2×<span class="f"><i>1</i><i>4</i></span> + 1×0 + 1×(−<span class="f"><i>1</i><i>2</i></span>) + 0×<span class="f"><i>1</i><i>2</i></span></td><td>= <b>0</b></td></tr></table></div><div class="scroll"><table class="d"><tr><th>(2,1)</th><td>4×<span class="f"><i>9</i><i>4</i></span> + 3×(−3) + 3×(−<span class="f"><i>1</i><i>2</i></span>) + 1×<span class="f"><i>3</i><i>2</i></span></td><td>= <b>0</b></td></tr><tr><th>(2,2)</th><td>4×(−<span class="f"><i>3</i><i>4</i></span>) + 3×<span class="f"><i>5</i><i>2</i></span> + 3×(−1) + 1×(−<span class="f"><i>1</i><i>2</i></span>)</td><td>= <b>1</b></td></tr><tr><th>(2,3)</th><td>4×(−<span class="f"><i>1</i><i>4</i></span>) + 3×(−<span class="f"><i>1</i><i>2</i></span>) + 3×1 + 1×(−<span class="f"><i>1</i><i>2</i></span>)</td><td>= <b>0</b></td></tr><tr><th>(2,4)</th><td>4×<span class="f"><i>1</i><i>4</i></span> + 3×0 + 3×(−<span class="f"><i>1</i><i>2</i></span>) + 1×<span class="f"><i>1</i><i>2</i></span></td><td>= <b>0</b></td></tr></table></div><div class="scroll"><table class="d"><tr><th>(3,1)</th><td>8×<span class="f"><i>9</i><i>4</i></span> + 7×(−3) + 9×(−<span class="f"><i>1</i><i>2</i></span>) + 5×<span class="f"><i>3</i><i>2</i></span></td><td>= <b>0</b></td></tr><tr><th>(3,2)</th><td>8×(−<span class="f"><i>3</i><i>4</i></span>) + 7×<span class="f"><i>5</i><i>2</i></span> + 9×(−1) + 5×(−<span class="f"><i>1</i><i>2</i></span>)</td><td>= <b>0</b></td></tr><tr><th>(3,3)</th><td>8×(−<span class="f"><i>1</i><i>4</i></span>) + 7×(−<span class="f"><i>1</i><i>2</i></span>) + 9×1 + 5×(−<span class="f"><i>1</i><i>2</i></span>)</td><td>= <b>1</b></td></tr><tr><th>(3,4)</th><td>8×<span class="f"><i>1</i><i>4</i></span> + 7×0 + 9×(−<span class="f"><i>1</i><i>2</i></span>) + 5×<span class="f"><i>1</i><i>2</i></span></td><td>= <b>0</b></td></tr></table></div><div class="scroll"><table class="d"><tr><th>(4,1)</th><td>6×<span class="f"><i>9</i><i>4</i></span> + 7×(−3) + 9×(−<span class="f"><i>1</i><i>2</i></span>) + 8×<span class="f"><i>3</i><i>2</i></span></td><td>= <b>0</b></td></tr><tr><th>(4,2)</th><td>6×(−<span class="f"><i>3</i><i>4</i></span>) + 7×<span class="f"><i>5</i><i>2</i></span> + 9×(−1) + 8×(−<span class="f"><i>1</i><i>2</i></span>)</td><td>= <b>0</b></td></tr><tr><th>(4,3)</th><td>6×(−<span class="f"><i>1</i><i>4</i></span>) + 7×(−<span class="f"><i>1</i><i>2</i></span>) + 9×1 + 8×(−<span class="f"><i>1</i><i>2</i></span>)</td><td>= <b>0</b></td></tr><tr><th>(4,4)</th><td>6×<span class="f"><i>1</i><i>4</i></span> + 7×0 + 9×(−<span class="f"><i>1</i><i>2</i></span>) + 8×<span class="f"><i>1</i><i>2</i></span></td><td>= <b>1</b></td></tr></table></div></div></section>
+<section><h2>程式的驗算結果</h2><p>電腦用倍精度小數計算，會有極小的捨入誤差。以下是各項的最大誤差，都在 10⁻¹⁴ 以內。輸出中的 −0.000000 也是這個原因，等於 0。</p>
+<div class="e"><div>A·A⁻¹ 與 I<b>5.33×10⁻¹⁵</b></div><div>A⁻¹·A 與 I<b>8.88×10⁻¹⁶</b></div><div>A·x 與 b<b>4.44×10⁻¹⁶</b></div></div>
+<p>第三項是 gaussj 順便解的方程組 A·x = b：b = (1, 2, 3, 4)，解出 x = (1, 0.5, −1.5, 1)。</p>
+<h2 style="margin-top:40px">Fortran 程式碼</h2><p>演算法與《Numerical Recipes》的 gaussj 相同，程式碼是重新寫的，參數略有簡化。要換矩陣，改主程式裡的 a(1,:) 到 a(4,:) 即可；遇到沒有反矩陣的矩陣，程式會顯示訊息並停止。</p>
+<button id="copy">複製程式碼</button><pre id="src">! inverse4.f90
+! 用 Gauss-Jordan 消去法（完全主元）求 4x4 反矩陣，並驗算
+! 編譯： gfortran -Wall -o inverse4 inverse4.f90
+! 執行： ./inverse4
+
+module gj_mod
+  implicit none
+  integer, parameter :: dp = kind(1.0d0)
+contains
+
+  ! 解 A X = B。返回時 a 被 A 的反矩陣取代，b 被解 X 取代。
+  ! ierr = 0 成功；ierr = 1 表示 A 是奇異矩陣，沒有反矩陣。
+  subroutine gaussj(a, n, b, m, ierr)
+    integer,  intent(in)    :: n, m
+    real(dp), intent(inout) :: a(n,n), b(n,m)
+    integer,  intent(out)   :: ierr
+    integer  :: rowp(n), colp(n)      ! 每一步主元原本的列、行
+    logical  :: used(n)               ! 該行是否已當過主元
+    integer  :: step, i, j, r, c
+    real(dp) :: big, piv, f, tiny_piv
+
+    ierr = 0
+    used = .false.
+    tiny_piv = n * epsilon(1.0_dp) * maxval(abs(a))
+
+    do step = 1, n
+      ! 1. 在還沒用過的列與行中，找絕對值最大的元素當主元
+      big = 0.0_dp
+      r = 0
+      c = 0
+      do i = 1, n
+        if (used(i)) cycle
+        do j = 1, n
+          if (used(j)) cycle
+          if (abs(a(i,j)) &gt; big) then
+            big = abs(a(i,j))
+            r = i
+            c = j
+          end if
+        end do
+      end do
+      if (big &lt;= tiny_piv) then
+        ierr = 1
+        return
+      end if
+      used(c) = .true.
+      rowp(step) = r
+      colp(step) = c
+      write(*,&#x27;(/,a,i0,a,i0,a,i0,a,f10.6)&#x27;) &amp;
+        &#x27;--- 第 &#x27;, step, &#x27; 步：主元 a(&#x27;, r, &#x27;,&#x27;, c, &#x27;) =&#x27;, a(r,c)
+
+      ! 2. 列交換，把主元移到對角線 (c,c)
+      if (r /= c) then
+        call swap(a(r,:), a(c,:))
+        call swap(b(r,:), b(c,:))
+        write(*,&#x27;(a,i0,a,i0,a)&#x27;) &#x27;交換第 &#x27;, r, &#x27; 列與第 &#x27;, c, &#x27; 列：&#x27;
+        call show(a)
+      end if
+
+      ! 3. 主元列除以主元；原本變成 1 的位置改存反矩陣的元素
+      piv = a(c,c)
+      a(c,c) = 1.0_dp
+      a(c,:) = a(c,:) / piv
+      b(c,:) = b(c,:) / piv
+
+      ! 4. 其他各列減去主元列的倍數，消去第 c 行
+      do i = 1, n
+        if (i == c) cycle
+        f = a(i,c)
+        a(i,c) = 0.0_dp
+        a(i,:) = a(i,:) - f * a(c,:)
+        b(i,:) = b(i,:) - f * b(c,:)
+      end do
+      write(*,&#x27;(a)&#x27;) &#x27;正規化並消去後：&#x27;
+      call show(a)
+    end do
+
+    ! 5. 依相反順序交換行，還原成真正的反矩陣
+    write(*,&#x27;(/,a)&#x27;) &#x27;--- 還原行的順序&#x27;
+    do step = n, 1, -1
+      if (rowp(step) /= colp(step)) then
+        call swap(a(:,rowp(step)), a(:,colp(step)))
+        write(*,&#x27;(a,i0,a,i0,a)&#x27;) &#x27;交換第 &#x27;, rowp(step), &amp;
+          &#x27; 行與第 &#x27;, colp(step), &#x27; 行&#x27;
+      end if
+    end do
+  end subroutine gaussj
+
+  subroutine swap(x, y)
+    real(dp), intent(inout) :: x(:), y(:)
+    real(dp) :: t(size(x))
+    t = x
+    x = y
+    y = t
+  end subroutine swap
+
+  subroutine show(a)
+    real(dp), intent(in) :: a(:,:)
+    integer :: i
+    do i = 1, size(a,1)
+      write(*,&#x27;(*(f12.6))&#x27;) a(i,:)
+    end do
+  end subroutine show
+
+end module gj_mod
+
+program inverse4
+  use gj_mod
+  implicit none
+  integer, parameter :: n = 4
+  real(dp) :: a(n,n), ainv(n,n), b(n,1), x(n,1), eye(n,n)
+  integer  :: i, ierr
+
+  ! 要換矩陣，改這裡即可（一行程式碼就是矩陣的一列）
+  a(1,:) = [2.0_dp, 1.0_dp, 1.0_dp, 0.0_dp]
+  a(2,:) = [4.0_dp, 3.0_dp, 3.0_dp, 1.0_dp]
+  a(3,:) = [8.0_dp, 7.0_dp, 9.0_dp, 5.0_dp]
+  a(4,:) = [6.0_dp, 7.0_dp, 9.0_dp, 8.0_dp]
+  b(:,1) = [1.0_dp, 2.0_dp, 3.0_dp, 4.0_dp]
+
+  eye = 0.0_dp
+  do i = 1, n
+    eye(i,i) = 1.0_dp
+  end do
+
+  write(*,&#x27;(a)&#x27;) &#x27;原矩陣 A =&#x27;
+  call show(a)
+
+  ainv = a          ! gaussj 會覆蓋輸入，所以先複製一份
+  x = b
+  call gaussj(ainv, n, x, 1, ierr)
+  if (ierr /= 0) then
+    write(*,&#x27;(/,a)&#x27;) &#x27;A 是奇異矩陣，沒有反矩陣。&#x27;
+    stop 1
+  end if
+
+  write(*,&#x27;(/,a)&#x27;) &#x27;反矩陣 A^-1 =&#x27;
+  call show(ainv)
+
+  write(*,&#x27;(/,a)&#x27;) &#x27;驗算一：A * A^-1 =&#x27;
+  call show(matmul(a, ainv))
+  write(*,&#x27;(a,es10.2)&#x27;) &#x27;與 I 的最大誤差 =&#x27;, maxval(abs(matmul(a,ainv) - eye))
+
+  write(*,&#x27;(/,a)&#x27;) &#x27;驗算二：A^-1 * A =&#x27;
+  call show(matmul(ainv, a))
+  write(*,&#x27;(a,es10.2)&#x27;) &#x27;與 I 的最大誤差 =&#x27;, maxval(abs(matmul(ainv,a) - eye))
+
+  write(*,&#x27;(/,a)&#x27;) &#x27;驗算三：b = (1,2,3,4)，gaussj 解出的 x =&#x27;
+  call show(transpose(x))
+  write(*,&#x27;(a,es10.2)&#x27;) &#x27;A*x 與 b 的最大誤差   =&#x27;, maxval(abs(matmul(a,x) - b))
+  write(*,&#x27;(a,es10.2)&#x27;) &#x27;A^-1*b 與 x 的最大誤差 =&#x27;, maxval(abs(matmul(ainv,b) - x))
+end program inverse4
+</pre>
+<h2 style="margin-top:40px">執行輸出</h2><p>以 gfortran 13 編譯執行的完整輸出。</p><pre>原矩陣 A =
+    2.000000    1.000000    1.000000    0.000000
+    4.000000    3.000000    3.000000    1.000000
+    8.000000    7.000000    9.000000    5.000000
+    6.000000    7.000000    9.000000    8.000000
+
+--- 第 1 步：主元 a(3,3) =  9.000000
+正規化並消去後：
+    1.111111    0.222222   -0.111111   -0.555556
+    1.333333    0.666667   -0.333333   -0.666667
+    0.888889    0.777778    0.111111    0.555556
+   -2.000000    0.000000   -1.000000    3.000000
+
+--- 第 2 步：主元 a(4,4) =  3.000000
+正規化並消去後：
+    0.740741    0.222222   -0.296296    0.185185
+    0.888889    0.666667   -0.555556    0.222222
+    1.259259    0.777778    0.296296   -0.185185
+   -0.666667    0.000000   -0.333333    0.333333
+
+--- 第 3 步：主元 a(2,1) =  0.888889
+交換第 2 列與第 1 列：
+    0.888889    0.666667   -0.555556    0.222222
+    0.740741    0.222222   -0.296296    0.185185
+    1.259259    0.777778    0.296296   -0.185185
+   -0.666667    0.000000   -0.333333    0.333333
+正規化並消去後：
+    1.125000    0.750000   -0.625000    0.250000
+   -0.833333   -0.333333    0.166667    0.000000
+   -1.416667   -0.166667    1.083333   -0.500000
+    0.750000    0.500000   -0.750000    0.500000
+
+--- 第 4 步：主元 a(2,2) = -0.333333
+正規化並消去後：
+   -0.750000    2.250000   -0.250000    0.250000
+    2.500000   -3.000000   -0.500000   -0.000000
+   -1.000000   -0.500000    1.000000   -0.500000
+   -0.500000    1.500000   -0.500000    0.500000
+
+--- 還原行的順序
+交換第 2 行與第 1 行
+
+反矩陣 A^-1 =
+    2.250000   -0.750000   -0.250000    0.250000
+   -3.000000    2.500000   -0.500000   -0.000000
+   -0.500000   -1.000000    1.000000   -0.500000
+    1.500000   -0.500000   -0.500000    0.500000
+
+驗算一：A * A^-1 =
+    1.000000   -0.000000    0.000000    0.000000
+    0.000000    1.000000    0.000000    0.000000
+    0.000000    0.000000    1.000000    0.000000
+    0.000000    0.000000    0.000000    1.000000
+與 I 的最大誤差 =  5.33E-15
+
+驗算二：A^-1 * A =
+    1.000000   -0.000000   -0.000000   -0.000000
+    0.000000    1.000000    0.000000    0.000000
+    0.000000    0.000000    1.000000    0.000000
+    0.000000    0.000000   -0.000000    1.000000
+與 I 的最大誤差 =  8.88E-16
+
+驗算三：b = (1,2,3,4)，gaussj 解出的 x =
+    1.000000    0.500000   -1.500000    1.000000
+A*x 與 b 的最大誤差   =  4.44E-16
+A^-1*b 與 x 的最大誤差 =  2.22E-16
+</pre></section>
+<script>{const b=document.getElementById('copy');b.onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('src').textContent);b.textContent='已複製'}catch(e){b.textContent='無法複製，請手動選取'}setTimeout(()=>b.textContent='複製程式碼',2000)}}</script>
+</body></html>
